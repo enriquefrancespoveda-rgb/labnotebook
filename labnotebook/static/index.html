@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ELN · Polyglycidol Lab Notebook</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,500;0,600;1,300&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg:#0f1117; --surface:#171b26; --surface2:#1e2335; --border:#2a3050;
+  --accent:#4fd1c5; --accent2:#f6ad55; --accent3:#fc8181; --green:#68d391;
+  --text:#e2e8f0; --muted:#718096; --dim:#4a5568;
+  --font-mono:'IBM Plex Mono',monospace; --font-sans:'IBM Plex Sans',sans-serif;
+  --r:6px; --shadow:0 4px 24px rgba(0,0,0,.4);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:var(--font-sans);font-size:14px;min-height:100vh}
+
+/* ── LOGIN ── */
+#loginScreen{display:flex;align-items:center;justify-content:center;min-height:100vh;background:var(--bg)}
+.login-box{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:40px;width:380px;box-shadow:var(--shadow)}
+.login-logo{font-family:var(--font-mono);font-size:22px;font-weight:600;color:var(--accent);margin-bottom:6px}
+.login-sub{font-size:12px;color:var(--muted);margin-bottom:28px}
+.login-tab{display:flex;gap:0;margin-bottom:24px;border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
+.login-tab button{flex:1;padding:8px;background:none;border:none;color:var(--muted);font-family:var(--font-mono);font-size:12px;cursor:pointer;transition:.15s}
+.login-tab button.active{background:var(--accent);color:#0f1117;font-weight:600}
+
+/* ── LAYOUT ── */
+#app{display:none;flex-direction:column;min-height:100vh}
+header{background:var(--surface);border-bottom:1px solid var(--border);padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:52px;position:sticky;top:0;z-index:100}
+.logo{font-family:var(--font-mono);font-size:13px;font-weight:600;color:var(--accent);display:flex;align-items:center;gap:8px}
+.logo::before{content:'⬡';font-size:17px}
+.user-info{display:flex;align-items:center;gap:12px;font-size:12px;color:var(--muted)}
+.user-name{color:var(--accent);font-family:var(--font-mono)}
+
+nav{background:var(--surface);border-bottom:1px solid var(--border);display:flex;gap:0;padding:0 24px}
+.nav-tab{padding:12px 18px;font-family:var(--font-mono);font-size:12px;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;letter-spacing:.05em;transition:.15s}
+.nav-tab:hover{color:var(--text)}
+.nav-tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+
+.page{display:none;flex:1}
+.page.active{display:block}
+
+/* ── EXPERIMENTS PAGE ── */
+.exp-layout{display:grid;grid-template-columns:280px 1fr;height:calc(100vh - 104px)}
+.sidebar{background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+.sidebar-top{padding:12px;border-bottom:1px solid var(--border)}
+.sidebar-search{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:var(--r);color:var(--text);font-family:var(--font-sans);font-size:13px;padding:7px 12px;outline:none}
+.sidebar-search:focus{border-color:var(--accent)}
+.exp-list{flex:1;overflow-y:auto}
+.sidebar-label{font-family:var(--font-mono);font-size:10px;font-weight:600;color:var(--dim);letter-spacing:.12em;text-transform:uppercase;padding:10px 16px 6px}
+.exp-item{padding:10px 14px;cursor:pointer;border-left:3px solid transparent;transition:.15s}
+.exp-item:hover{background:var(--surface2)}
+.exp-item.active{border-left-color:var(--accent);background:var(--surface2)}
+.exp-ref{font-family:var(--font-mono);font-size:12px;font-weight:600;color:var(--accent)}
+.exp-meta{font-size:11px;color:var(--muted);margin-top:2px}
+.exp-tags{display:flex;gap:4px;margin-top:4px;flex-wrap:wrap}
+.tag{font-size:10px;padding:1px 6px;border-radius:10px;font-family:var(--font-mono);font-weight:600}
+.tag-blue{background:rgba(79,209,197,.1);color:var(--accent)}
+.tag-orange{background:rgba(246,173,85,.1);color:var(--accent2)}
+.tag-green{background:rgba(104,211,145,.1);color:var(--green)}
+
+.form-area{overflow-y:auto;padding:28px 36px 60px}
+.form-area .empty{text-align:center;padding:80px 20px;color:var(--muted)}
+.empty-icon{font-size:48px;margin-bottom:16px}
+
+/* ── SECTION CARDS ── */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);margin-bottom:16px;overflow:hidden}
+.card-header{padding:12px 18px;background:var(--surface2);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px}
+.card-title{font-family:var(--font-mono);font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.card-body{padding:18px}
+
+/* ── FORM ── */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+.g4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:14px}
+.field{display:flex;flex-direction:column;gap:4px}
+.label{font-size:11px;font-weight:500;color:var(--muted);letter-spacing:.04em;font-family:var(--font-mono)}
+.label span{color:var(--dim);font-weight:400}
+input,select,textarea{background:var(--bg);border:1px solid var(--border);border-radius:var(--r);color:var(--text);font-family:var(--font-sans);font-size:13px;padding:7px 11px;width:100%;transition:.15s;outline:none;-webkit-appearance:none}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 2px rgba(79,209,197,.1)}
+input.auto{background:rgba(79,209,197,.05);border-color:rgba(79,209,197,.2);color:var(--accent);font-family:var(--font-mono);cursor:default}
+textarea{resize:vertical;min-height:80px}
+select option{background:var(--surface)}
+
+/* ── REAGENT TABLE ── */
+.rtable{width:100%;border-collapse:collapse}
+.rtable th{font-family:var(--font-mono);font-size:10px;font-weight:600;color:var(--dim);letter-spacing:.08em;text-transform:uppercase;padding:8px 8px;text-align:left;border-bottom:1px solid var(--border)}
+.rtable td{padding:5px 4px;vertical-align:middle}
+.rtable tr:not(:last-child) td{border-bottom:1px solid rgba(42,48,80,.4)}
+.rtable input{padding:5px 7px;font-size:12px}
+.rnum{font-family:var(--font-mono);font-size:11px;color:var(--dim);text-align:center;padding:0 4px;width:22px}
+.btn-x{background:none;border:none;color:var(--dim);cursor:pointer;font-size:16px;padding:2px 7px;border-radius:4px;transition:.15s;line-height:1}
+.btn-x:hover{color:var(--accent3);background:rgba(252,129,129,.1)}
+
+/* ── STATS BAR ── */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:14px 16px}
+.stat-l{font-size:10px;color:var(--dim);font-family:var(--font-mono);letter-spacing:.08em;text-transform:uppercase}
+.stat-v{font-family:var(--font-mono);font-size:17px;font-weight:600;color:var(--accent);margin-top:4px}
+.stat-v.or{color:var(--accent2)}.stat-v.gr{color:var(--green)}.stat-v.re{color:var(--accent3)}
+
+/* ── BUTTONS ── */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 15px;border-radius:var(--r);font-family:var(--font-mono);font-size:12px;font-weight:600;letter-spacing:.04em;cursor:pointer;border:none;transition:.15s;white-space:nowrap}
+.btn-p{background:var(--accent);color:#0f1117}.btn-p:hover{background:#38b2ac;transform:translateY(-1px);box-shadow:0 4px 12px rgba(79,209,197,.3)}
+.btn-s{background:var(--surface2);color:var(--text);border:1px solid var(--border)}.btn-s:hover{border-color:var(--accent);color:var(--accent)}
+.btn-o{background:var(--accent2);color:#0f1117}.btn-o:hover{background:#ed8936;transform:translateY(-1px)}
+.btn-d{background:rgba(252,129,129,.1);color:var(--accent3);border:1px solid rgba(252,129,129,.2)}.btn-d:hover{background:rgba(252,129,129,.2)}
+.btn-ghost{background:none;color:var(--muted);border:1px dashed var(--border);width:100%;justify-content:center;margin-top:8px}
+.btn-ghost:hover{border-color:var(--accent);color:var(--accent);background:rgba(79,209,197,.04)}
+.btn-sm{padding:4px 10px;font-size:11px}
+
+.toolbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:10px}
+.toolbar-left h2{font-family:var(--font-mono);font-size:20px;font-weight:600;color:var(--accent)}
+.toolbar-left p{font-size:12px;color:var(--muted);margin-top:2px}
+.toolbar-right{display:flex;gap:8px;flex-wrap:wrap}
+
+/* ── FILE UPLOAD ── */
+.dropzone{border:2px dashed var(--border);border-radius:var(--r);padding:24px;text-align:center;color:var(--muted);font-size:13px;cursor:pointer;transition:.2s;margin-bottom:12px}
+.dropzone:hover{border-color:var(--accent);color:var(--accent);background:rgba(79,209,197,.04)}
+.file-list{display:flex;flex-direction:column;gap:6px}
+.file-item{background:var(--bg);border:1px solid var(--border);border-radius:var(--r);padding:8px 12px;display:flex;align-items:center;justify-content:space-between;font-size:12px}
+.file-name{font-family:var(--font-mono);color:var(--accent)}
+.parsed-vals{font-size:11px;color:var(--muted);margin-top:3px}
+
+/* ── CHARTS PAGE ── */
+.charts-page{padding:28px 36px}
+.charts-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:20px}
+.chart-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:20px}
+.chart-title{font-family:var(--font-mono);font-size:12px;font-weight:600;color:var(--muted);margin-bottom:16px;letter-spacing:.06em;text-transform:uppercase}
+.chart-wrap{position:relative;height:280px}
+
+/* ── INVENTORY PAGE ── */
+.inv-page{padding:28px 36px}
+.inv-table{width:100%;border-collapse:collapse;margin-top:16px}
+.inv-table th{font-family:var(--font-mono);font-size:10px;font-weight:600;color:var(--dim);letter-spacing:.08em;text-transform:uppercase;padding:10px 12px;text-align:left;border-bottom:1px solid var(--border);background:var(--surface2)}
+.inv-table td{padding:9px 12px;border-bottom:1px solid rgba(42,48,80,.3);font-size:13px}
+.inv-table tr:hover td{background:var(--surface2)}
+
+/* ── MODAL ── */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:200;align-items:center;justify-content:center}
+.overlay.show{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:28px;width:440px;box-shadow:var(--shadow)}
+.modal h3{font-family:var(--font-mono);font-size:16px;color:var(--accent);margin-bottom:20px}
+.modal-actions{display:flex;gap:10px;margin-top:20px;justify-content:flex-end}
+
+/* ── TOAST ── */
+.toast{position:fixed;bottom:22px;right:22px;background:var(--surface2);border:1px solid var(--accent);border-radius:var(--r);padding:10px 18px;font-family:var(--font-mono);font-size:12px;color:var(--accent);transform:translateY(60px);opacity:0;transition:.3s;z-index:300}
+.toast.show{transform:translateY(0);opacity:1}
+.toast.err{border-color:var(--accent3);color:var(--accent3)}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+</style>
+</head>
+<body>
+
+<!-- ── LOGIN ── -->
+<div id="loginScreen">
+  <div class="login-box">
+    <div class="login-logo">⬡ ELN</div>
+    <div class="login-sub">Polyglycidol Lab Notebook · Group Access</div>
+    <div class="login-tab">
+      <button class="active" onclick="switchAuthTab('login',this)">Login</button>
+      <button onclick="switchAuthTab('register',this)">Register</button>
+    </div>
+    <div id="loginForm">
+      <div class="field" style="margin-bottom:12px">
+        <label class="label">Username</label>
+        <input type="text" id="loginUser" placeholder="username" autocomplete="username">
+      </div>
+      <div class="field" style="margin-bottom:20px">
+        <label class="label">Password</label>
+        <input type="password" id="loginPass" placeholder="••••••••" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()">
+      </div>
+      <button class="btn btn-p" style="width:100%;justify-content:center" onclick="doLogin()">Sign in →</button>
+      <div style="font-size:11px;color:var(--dim);margin-top:12px;text-align:center">Default: admin / labgroup2026</div>
+    </div>
+    <div id="registerForm" style="display:none">
+      <div class="g2" style="margin-bottom:12px">
+        <div class="field"><label class="label">Username</label><input type="text" id="regUser" placeholder="username"></div>
+        <div class="field"><label class="label">Full Name</label><input type="text" id="regName" placeholder="Name Surname"></div>
+      </div>
+      <div class="field" style="margin-bottom:20px">
+        <label class="label">Password</label>
+        <input type="password" id="regPass" placeholder="Choose a password">
+      </div>
+      <button class="btn btn-p" style="width:100%;justify-content:center" onclick="doRegister()">Create account →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── APP ── -->
+<div id="app">
+  <header>
+    <div class="logo">ELN · Polyglycidol Lab Notebook</div>
+    <div class="user-info">
+      <span>Signed in as <span class="user-name" id="headerUser"></span></span>
+      <button class="btn btn-s btn-sm" onclick="doLogout()">Sign out</button>
+    </div>
+  </header>
+  <nav>
+    <div class="nav-tab active" onclick="showPage('experiments',this)">🧪 Experiments</div>
+    <div class="nav-tab" onclick="showPage('charts',this)">📊 Charts</div>
+    <div class="nav-tab" onclick="showPage('inventory',this)">📦 Inventory</div>
+  </nav>
+
+  <!-- EXPERIMENTS PAGE -->
+  <div class="page active" id="page-experiments">
+    <div class="exp-layout">
+      <aside class="sidebar">
+        <div class="sidebar-top">
+          <input class="sidebar-search" placeholder="🔍 Search experiments..." oninput="filterExp(this.value)" id="searchBox">
+        </div>
+        <div style="padding:8px 12px;border-bottom:1px solid var(--border)">
+          <button class="btn btn-p" style="width:100%;justify-content:center;font-size:11px" onclick="showNewModal()">+ New Experiment</button>
+        </div>
+        <div class="sidebar-label">All Experiments</div>
+        <div class="exp-list" id="expList"></div>
+      </aside>
+      <div class="form-area" id="formArea">
+        <div class="empty">
+          <div class="empty-icon">🧪</div>
+          <div style="font-family:var(--font-mono);font-size:16px;color:var(--text);margin-bottom:8px">No experiment selected</div>
+          <div style="margin-bottom:20px">Create a new one or select from the sidebar</div>
+          <button class="btn btn-p" onclick="showNewModal()">+ New Experiment</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHARTS PAGE -->
+  <div class="page" id="page-charts">
+    <div class="charts-page">
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <h2>Comparative Analysis</h2>
+          <p>GPC results across all experiments</p>
+        </div>
+        <button class="btn btn-s" onclick="loadCharts()">↻ Refresh</button>
+      </div>
+      <div class="charts-grid">
+        <div class="chart-card"><div class="chart-title">Đ (Mw/Mn) by Experiment</div><div class="chart-wrap"><canvas id="chartD"></canvas></div></div>
+        <div class="chart-card"><div class="chart-title">Mn exp vs Mn theo</div><div class="chart-wrap"><canvas id="chartMn"></canvas></div></div>
+        <div class="chart-card"><div class="chart-title">Đ by Solvent</div><div class="chart-wrap"><canvas id="chartSolvent"></canvas></div></div>
+        <div class="chart-card"><div class="chart-title">Đ by Base</div><div class="chart-wrap"><canvas id="chartBase"></canvas></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- INVENTORY PAGE -->
+  <div class="page" id="page-inventory">
+    <div class="inv-page">
+      <div class="toolbar">
+        <div class="toolbar-left"><h2>Reagent Inventory</h2><p>Lab stock and locations</p></div>
+        <div class="toolbar-right">
+          <button class="btn btn-p" onclick="showInvModal()">+ Add Reagent</button>
+        </div>
+      </div>
+      <table class="inv-table">
+        <thead><tr>
+          <th>Name</th><th>CAS</th><th>MW</th><th>Location</th>
+          <th>Quantity</th><th>Unit</th><th>Supplier</th><th>Notes</th><th></th>
+        </tr></thead>
+        <tbody id="invBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- NEW EXP MODAL -->
+<div class="overlay" id="newModal">
+  <div class="modal">
+    <h3>// new_experiment</h3>
+    <div class="g2" style="margin-bottom:12px">
+      <div class="field"><label class="label">Notebook Page #</label><input type="number" id="newNb" min="1"></div>
+      <div class="field"><label class="label">EXP Reference</label><input type="text" id="newRef" placeholder="e.g. EFP-23"></div>
+      <div class="field"><label class="label">Date</label><input type="date" id="newDate"></div>
+      <div class="field"><label class="label">Initiator</label><input type="text" id="newInit" placeholder="e.g. bpy"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-s" onclick="closeModal('newModal')">Cancel</button>
+      <button class="btn btn-p" onclick="createExp()">Create →</button>
+    </div>
+  </div>
+</div>
+
+<!-- INV MODAL -->
+<div class="overlay" id="invModal">
+  <div class="modal">
+    <h3>// add_reagent</h3>
+    <div class="g2" style="margin-bottom:12px">
+      <div class="field"><label class="label">Name *</label><input type="text" id="invName"></div>
+      <div class="field"><label class="label">CAS</label><input type="text" id="invCas"></div>
+      <div class="field"><label class="label">MW (g/mol)</label><input type="number" id="invMw"></div>
+      <div class="field"><label class="label">Location</label><input type="text" id="invLoc" placeholder="e.g. Fridge A, shelf 2"></div>
+      <div class="field"><label class="label">Quantity</label><input type="number" id="invQty"></div>
+      <div class="field"><label class="label">Unit</label>
+        <select id="invUnit"><option>g</option><option>mg</option><option>mL</option><option>L</option><option>mmol</option></select>
+      </div>
+    </div>
+    <div class="field" style="margin-bottom:8px"><label class="label">Supplier</label><input type="text" id="invSupplier"></div>
+    <div class="field"><label class="label">Notes</label><input type="text" id="invNotes"></div>
+    <div class="modal-actions">
+      <button class="btn btn-s" onclick="closeModal('invModal')">Cancel</button>
+      <button class="btn btn-p" onclick="saveInvItem()">Save →</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<datalist id="dReagents">
+  <option>bpy</option><option>Ru complex</option><option>TMP</option><option>BnOH</option>
+  <option>KHDMS</option><option>KOlc</option><option>nBuLi</option><option>LiHDMS</option>
+  <option>KOBut</option><option>KH</option><option>KHMDS</option><option>nBuOlc</option>
+  <option>Glycidol</option><option>CHO</option><option>18-crown-6</option>
+  <option>THF</option><option>DME</option><option>1,2-DME</option><option>Dioxano</option>
+  <option>Tolueno</option><option>Uglima</option><option>DMF</option>
+</datalist>
+
+<script>
+// ── STATE ────────────────────────────────────────────────────────────────
+let currentExpId = null;
+let allExps = [];
+let chartInstances = {};
+const API = '';
+
+// ── HELPERS ──────────────────────────────────────────────────────────────
+async function api(method, url, body) {
+  const opts = { method, headers: {'Content-Type':'application/json'}, credentials:'include' };
+  if (body) opts.body = JSON.stringify(body);
+  const r = await fetch(API + url, opts);
+  if (r.status === 401) { showLogin(); return null; }
+  if (!r.ok) { const e = await r.json().catch(()=>({detail:'Error'})); toast(e.detail||'Error', true); return null; }
+  return r.headers.get('content-type')?.includes('json') ? r.json() : r;
+}
+
+function toast(msg, err=false) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = 'toast show' + (err?' err':'');
+  setTimeout(()=>t.classList.remove('show'), 2500);
+}
+
+function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+function openModal(id)  { document.getElementById(id).classList.add('show'); }
+
+// ── AUTH ─────────────────────────────────────────────────────────────────
+function switchAuthTab(tab, btn) {
+  document.querySelectorAll('.login-tab button').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('loginForm').style.display  = tab==='login'    ? '' : 'none';
+  document.getElementById('registerForm').style.display = tab==='register' ? '' : 'none';
+}
+
+async function doLogin() {
+  const user = document.getElementById('loginUser').value;
+  const pass = document.getElementById('loginPass').value;
+  const r = await api('POST', '/api/login', {username:user, password:pass});
+  if (r) { document.getElementById('headerUser').textContent = r.name||user; showApp(); }
+}
+
+async function doRegister() {
+  const r = await api('POST', '/api/register', {
+    username: document.getElementById('regUser').value,
+    password: document.getElementById('regPass').value,
+    name:     document.getElementById('regName').value,
+  });
+  if (r) { toast('Account created! Please log in.'); switchAuthTab('login', document.querySelector('.login-tab button')); }
+}
+
+async function doLogout() {
+  await api('POST', '/api/logout');
+  showLogin();
+}
+
+function showLogin() {
+  document.getElementById('app').style.display='none';
+  document.getElementById('loginScreen').style.display='flex';
+}
+function showApp() {
+  document.getElementById('loginScreen').style.display='none';
+  document.getElementById('app').style.display='flex';
+  loadExperiments();
+}
+
+// ── NAV ──────────────────────────────────────────────────────────────────
+function showPage(name, el) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  el.classList.add('active');
+  if (name==='charts') loadCharts();
+  if (name==='inventory') loadInventory();
+}
+
+// ── EXPERIMENTS LIST ─────────────────────────────────────────────────────
+async function loadExperiments() {
+  const data = await api('GET', '/api/experiments');
+  if (!data) return;
+  allExps = data;
+  renderSidebar(allExps);
+}
+
+function filterExp(q) {
+  const f = allExps.filter(e =>
+    (e.ref||'').toLowerCase().includes(q.toLowerCase()) ||
+    (e.initiator||'').toLowerCase().includes(q.toLowerCase()) ||
+    (e.base||'').toLowerCase().includes(q.toLowerCase()) ||
+    (e.solvent||'').toLowerCase().includes(q.toLowerCase())
+  );
+  renderSidebar(f);
+}
+
+function renderSidebar(exps) {
+  const list = document.getElementById('expList');
+  if (!exps.length) { list.innerHTML='<div style="padding:16px;color:var(--dim);font-size:12px;text-align:center">No experiments</div>'; return; }
+  list.innerHTML = exps.map(e => {
+    const disp = (e.mn&&e.mw) ? (e.mw/e.mn).toFixed(2) : null;
+    return `<div class="exp-item ${e.id===currentExpId?'active':''}" onclick="selectExp(${e.id})">
+      <div class="exp-ref">${e.ref||'Unnamed'}</div>
+      <div class="exp-meta">Nb.${e.nb||'?'} · ${e.date||'—'} · <span style="color:var(--accent2)">${e.user_name||e.username}</span></div>
+      <div class="exp-tags">
+        ${e.initiator?`<span class="tag tag-blue">${e.initiator}</span>`:''}
+        ${e.base?`<span class="tag tag-orange">${e.base}</span>`:''}
+        ${disp?`<span class="tag tag-green">Đ=${disp}</span>`:''}
+        ${e.crown&&e.crown!=='No'?`<span class="tag tag-orange">👑 ${e.crown}</span>`:''}
+        ${e.gpc_count>0?`<span class="tag tag-blue">📊 ${e.gpc_count} GPC</span>`:''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── SELECT EXPERIMENT ─────────────────────────────────────────────────────
+async function selectExp(id) {
+  currentExpId = id;
+  const e = await api('GET', `/api/experiments/${id}`);
+  if (!e) return;
+  renderSidebar(allExps);
+  renderForm(e);
+}
+
+// ── RENDER FORM ───────────────────────────────────────────────────────────
+function renderForm(e) {
+  const mnTheo = e.mi_ratio ? Math.round(e.mi_ratio * 74.08) : null;
+  const disp   = (e.mn && e.mw) ? (e.mw / e.mn).toFixed(3) : '';
+  const ratio  = (e.mn && mnTheo) ? (mnTheo / e.mn).toFixed(3) : '';
+  const dispNum = parseFloat(disp);
+
+  document.getElementById('formArea').innerHTML = `
+  <div class="toolbar">
+    <div class="toolbar-left">
+      <h2>${e.ref||'Unnamed'}</h2>
+      <p>Notebook p.${e.nb||'?'} · ${e.date||'—'} · By ${e.user_name||e.username}</p>
+    </div>
+    <div class="toolbar-right">
+      <button class="btn btn-d btn-sm" onclick="deleteExp(${e.id})">🗑 Delete</button>
+      <button class="btn btn-s btn-sm" onclick="exportPDF()">🖨 PDF</button>
+      <button class="btn btn-o btn-sm" onclick="saveExp()">💾 Save</button>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="stat-l">Mn Teórico</div><div class="stat-v" id="sMnT">${mnTheo ? mnTheo.toLocaleString()+' g/mol' : '—'}</div></div>
+    <div class="stat"><div class="stat-l">Mn Experimental</div><div class="stat-v or">${e.mn ? parseInt(e.mn).toLocaleString()+' g/mol' : '—'}</div></div>
+    <div class="stat"><div class="stat-l">Đ (Mw/Mn)</div><div class="stat-v ${dispNum>2?'re':dispNum>1.5?'or':'gr'}">${disp||'—'}</div></div>
+    <div class="stat"><div class="stat-l">Mn theo / exp</div><div class="stat-v">${ratio||'—'}</div></div>
+  </div>
+
+  <!-- IDENTIFICATION -->
+  <div class="card">
+    <div class="card-header"><span>🔬</span><span class="card-title">Identification</span></div>
+    <div class="card-body">
+      <div class="g4">
+        <div class="field"><label class="label">Nb Page #</label><input type="number" id="fNb" value="${e.nb||''}"></div>
+        <div class="field"><label class="label">EXP Reference</label><input type="text" id="fRef" value="${e.ref||''}"></div>
+        <div class="field"><label class="label">Date</label><input type="date" id="fDate" value="${e.date||''}"></div>
+        <div class="field"><label class="label">Initiator</label><input type="text" id="fInit" value="${e.initiator||''}" list="dReagents"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- REAGENTS -->
+  <div class="card">
+    <div class="card-header"><span>⚗️</span><span class="card-title">Table of Contents – Reagents</span></div>
+    <div class="card-body" style="overflow-x:auto">
+      <table class="rtable">
+        <thead><tr>
+          <th>#</th><th style="min-width:150px">Reagent</th>
+          <th style="min-width:85px">Mw <span style="font-weight:400">(g/mol)</span></th>
+          <th style="min-width:80px">mmol</th>
+          <th style="min-width:85px">Mass <span style="font-weight:400">(mg)</span></th>
+          <th style="min-width:100px">Density/Conc</th>
+          <th style="min-width:80px">Vol <span style="font-weight:400">(mL)</span></th>
+          <th style="min-width:65px">Equiv.</th>
+          <th></th>
+        </tr></thead>
+        <tbody id="rBody">${e.reagents.map((r,i)=>rRow(r,i)).join('')}</tbody>
+      </table>
+      <button class="btn btn-ghost" onclick="addRow()">+ Add reagent</button>
+    </div>
+  </div>
+
+  <!-- CONDITIONS -->
+  <div class="card">
+    <div class="card-header"><span>🌡️</span><span class="card-title">Reaction Parameters</span></div>
+    <div class="card-body">
+      <div class="g3" style="margin-bottom:14px">
+        <div class="field"><label class="label">Base</label><input type="text" id="fBase" value="${e.base||''}" list="dReagents" placeholder="e.g. KHDMS, nBuLi"></div>
+        <div class="field"><label class="label">Solvent</label><input type="text" id="fSolvent" value="${e.solvent||''}" list="dReagents" placeholder="e.g. THF, 1,2-DME"></div>
+        <div class="field"><label class="label">Crown Ether</label>
+          <select id="fCrown">
+            <option value="No" ${e.crown==='No'?'selected':''}>No</option>
+            <option value="18-C-6" ${e.crown==='18-C-6'?'selected':''}>18-C-6</option>
+            <option value="Other" ${e.crown&&e.crown!=='No'&&e.crown!=='18-C-6'?'selected':''}>Other</option>
+          </select>
+        </div>
+      </div>
+      <div class="g4">
+        <div class="field"><label class="label">T <span>(°C)</span></label><input type="number" id="fTemp" value="${e.temp||''}"></div>
+        <div class="field"><label class="label">Time <span>(h)</span></label><input type="number" id="fTime" value="${e.time_h||''}"></div>
+        <div class="field"><label class="label">Addition Mode</label>
+          <select id="fMode">
+            <option ${e.mode==='SMA'?'selected':''}>SMA</option>
+            <option ${e.mode==='Batch'?'selected':''}>Batch</option>
+            <option ${e.mode==='Continuous'?'selected':''}>Continuous</option>
+          </select>
+        </div>
+        <div class="field"><label class="label">Feed Rate <span>(L/h)</span></label><input type="number" step="0.01" id="fFeed" value="${e.feed_rate||''}"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STOICHIOMETRY -->
+  <div class="card">
+    <div class="card-header"><span>📐</span><span class="card-title">Stoichiometry</span></div>
+    <div class="card-body">
+      <div class="g4">
+        <div class="field"><label class="label">[M]/[I] ratio</label><input type="number" id="fMI" value="${e.mi_ratio||''}" oninput="recalc()"></div>
+        <div class="field"><label class="label">Mn Teórico <span>(g/mol)</span></label><input class="auto" readonly id="fMnT" value="${mnTheo||''}"></div>
+        <div class="field"><label class="label">Conversion <span>(%)</span></label><input type="number" min="0" max="100" id="fConv" value="${e.conv||''}"></div>
+        <div class="field"><label class="label">Yield <span>(%)</span></label><input type="number" min="0" max="100" id="fYield" value="${e.yield_pct||''}"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GPC RESULTS -->
+  <div class="card">
+    <div class="card-header"><span>📊</span><span class="card-title">GPC / ASTRA Results</span></div>
+    <div class="card-body">
+      <div class="g4" style="margin-bottom:14px">
+        <div class="field"><label class="label">Mn <span>(g/mol)</span></label><input type="number" id="fMn" value="${e.mn||''}" oninput="recalc()"></div>
+        <div class="field"><label class="label">Mw <span>(g/mol)</span></label><input type="number" id="fMw" value="${e.mw||''}" oninput="recalc()"></div>
+        <div class="field"><label class="label">Mp <span>(g/mol)</span></label><input type="number" id="fMp" value="${e.mp||''}"></div>
+        <div class="field"><label class="label">Mz <span>(g/mol)</span></label><input type="number" id="fMz" value="${e.mz||''}"></div>
+      </div>
+      <div class="g4">
+        <div class="field"><label class="label">Đ (Mw/Mn)</label><input class="auto" readonly id="fDisp" value="${disp}"></div>
+        <div class="field"><label class="label">Mn theo / exp</label><input class="auto" readonly id="fRatio" value="${ratio}"></div>
+        <div class="field"><label class="label">dn/dc <span>(mL/g)</span></label><input type="number" step="0.001" id="fDndc" value="${e.dndc||''}" placeholder="0.054"></div>
+        <div class="field"><label class="label">Mass Recovery <span>(%)</span></label><input type="number" id="fMassRec" value="${e.mass_rec||''}"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GPC FILE UPLOAD -->
+  <div class="card">
+    <div class="card-header"><span>📎</span><span class="card-title">ASTRA / GPC Files</span></div>
+    <div class="card-body">
+      <div class="dropzone" onclick="document.getElementById('fileInput').click()" id="dropzone">
+        📂 Click to upload ASTRA report (.txt, .csv, .afe8) or drag & drop here
+      </div>
+      <input type="file" id="fileInput" style="display:none" multiple accept=".txt,.csv,.afe8,.pdf" onchange="uploadFiles(this.files)">
+      <div class="file-list" id="fileList">
+        ${e.gpc_files.map(f=>`
+          <div class="file-item" id="gpcf-${f.id}">
+            <div>
+              <div class="file-name">📄 ${f.orig_name}</div>
+              ${f.parsed ? parsedSummary(JSON.parse(f.parsed)) : ''}
+            </div>
+            <div style="display:flex;gap:6px">
+              <a href="/uploads/${f.filename}" target="_blank" class="btn btn-s btn-sm">View</a>
+              <button class="btn btn-d btn-sm" onclick="deleteGPC(${f.id})">×</button>
+            </div>
+          </div>`).join('')}
+      </div>
+    </div>
+  </div>
+
+  <!-- OBSERVATIONS -->
+  <div class="card">
+    <div class="card-header"><span>📝</span><span class="card-title">Key Observations</span></div>
+    <div class="card-body">
+      <div class="g2" style="margin-bottom:12px">
+        <div class="field"><label class="label">Appearance</label><input type="text" id="fApp" value="${e.appearance||''}" placeholder="e.g. light brown oily, white precipitate..."></div>
+        <div class="field"><label class="label">Target Mn <span>(g/mol)</span></label><input type="number" id="fTargetMn" value="${e.target_mn||''}"></div>
+      </div>
+      <div class="field"><label class="label">Notes / Observations</label>
+        <textarea id="fNotes" rows="4">${e.notes||''}</textarea>
+      </div>
+    </div>
+  </div>`;
+
+  // Drag & drop
+  const dz = document.getElementById('dropzone');
+  dz.addEventListener('dragover', ev=>{ ev.preventDefault(); dz.style.borderColor='var(--accent)'; });
+  dz.addEventListener('dragleave', ()=>{ dz.style.borderColor=''; });
+  dz.addEventListener('drop', ev=>{ ev.preventDefault(); dz.style.borderColor=''; uploadFiles(ev.dataTransfer.files); });
+}
+
+function parsedSummary(p) {
+  if (!p || !Object.values(p).some(v=>v)) return '';
+  const parts = [];
+  if (p.mn)  parts.push(`Mn=${Number(p.mn).toLocaleString()}`);
+  if (p.mw)  parts.push(`Mw=${Number(p.mw).toLocaleString()}`);
+  if (p.dispersity) parts.push(`Đ=${p.dispersity}`);
+  return `<div class="parsed-vals">Parsed: ${parts.join(' · ')}</div>`;
+}
+
+// ── REAGENT ROWS ──────────────────────────────────────────────────────────
+let localReagents = [];
+
+function rRow(r, i) {
+  return `<tr id="rr-${i}">
+    <td class="rnum">${i+1}</td>
+    <td><input type="text" value="${r.name||''}" list="dReagents" onchange="setR(${i},'name',this.value)" placeholder="Reagent"></td>
+    <td><input type="number" step="0.01" value="${r.mw||r.mw===0?r.mw:''}" onchange="setR(${i},'mw',this.value);calcMass(${i})" placeholder="—"></td>
+    <td><input type="number" step="0.001" value="${r.mmol||''}" onchange="setR(${i},'mmol',this.value);calcMass(${i})" placeholder="—"></td>
+    <td><input ${r.mw&&r.mmol?'class="auto"':''} type="number" step="0.01" value="${r.mass_mg||''}" onchange="setR(${i},'mass_mg',this.value)" id="rm-${i}"></td>
+    <td><input type="text" value="${r.density||''}" onchange="setR(${i},'density',this.value)" placeholder="—"></td>
+    <td><input type="text" value="${r.volume_ml||''}" onchange="setR(${i},'volume_ml',this.value)" placeholder="—"></td>
+    <td><input type="number" step="0.5" value="${r.equiv||''}" onchange="setR(${i},'equiv',this.value)" placeholder="—"></td>
+    <td><button class="btn-x" onclick="removeRow(${i})">×</button></td>
+  </tr>`;
+}
+
+function initReagents(reagents) { localReagents = reagents.map(r=>({...r})); }
+
+function getReagentsFromDOM() {
+  const rows = document.querySelectorAll('#rBody tr');
+  return Array.from(rows).map((tr,i) => {
+    const ins = tr.querySelectorAll('input');
+    return { name: ins[0].value, mw: ins[1].value, mmol: ins[2].value,
+             mass_mg: ins[3].value, density: ins[4].value, volume_ml: ins[5].value, equiv: ins[6].value };
+  });
+}
+
+function setR(i, key, val) { /* handled via DOM on save */ }
+
+function calcMass(i) {
+  const row = document.querySelector(`#rr-${i}`);
+  if (!row) return;
+  const ins = row.querySelectorAll('input');
+  const mw = parseFloat(ins[1].value), mmol = parseFloat(ins[2].value);
+  if (mw && mmol) {
+    ins[3].value = (mw * mmol).toFixed(2);
+    ins[3].className = 'auto';
+  }
+}
+
+function addRow() {
+  const tbody = document.getElementById('rBody');
+  const i = tbody.rows.length;
+  const tr = document.createElement('tr');
+  tr.id = `rr-${i}`;
+  tr.innerHTML = rRow({name:'',mw:'',mmol:'',mass_mg:'',density:'',volume_ml:'',equiv:''}, i).replace(/<tr[^>]*>/,'').replace('</tr>','');
+  tbody.appendChild(tr);
+}
+
+function removeRow(i) {
+  document.getElementById(`rr-${i}`)?.remove();
+  // Re-number
+  document.querySelectorAll('#rBody tr').forEach((tr,idx) => {
+    const num = tr.querySelector('.rnum');
+    if (num) num.textContent = idx+1;
+  });
+}
+
+// ── RECALC ────────────────────────────────────────────────────────────────
+function recalc() {
+  const mi = parseFloat(document.getElementById('fMI')?.value);
+  const mn = parseFloat(document.getElementById('fMn')?.value);
+  const mw = parseFloat(document.getElementById('fMw')?.value);
+  const mnTheo = mi ? Math.round(mi * 74.08) : null;
+  const disp   = (mn && mw) ? (mw/mn).toFixed(3) : '';
+  const ratio  = (mn && mnTheo) ? (mnTheo/mn).toFixed(3) : '';
+  if (document.getElementById('fMnT'))   document.getElementById('fMnT').value   = mnTheo||'';
+  if (document.getElementById('fDisp'))  document.getElementById('fDisp').value  = disp;
+  if (document.getElementById('fRatio')) document.getElementById('fRatio').value  = ratio;
+  if (document.getElementById('sMnT'))   document.getElementById('sMnT').textContent = mnTheo ? mnTheo.toLocaleString()+' g/mol' : '—';
+}
+
+// ── SAVE ──────────────────────────────────────────────────────────────────
+async function saveExp() {
+  const reagents = getReagentsFromDOM();
+  const payload = {
+    nb: document.getElementById('fNb')?.value || null,
+    ref: document.getElementById('fRef')?.value || '',
+    date: document.getElementById('fDate')?.value || '',
+    initiator: document.getElementById('fInit')?.value || '',
+    base: document.getElementById('fBase')?.value || '',
+    solvent: document.getElementById('fSolvent')?.value || '',
+    crown: document.getElementById('fCrown')?.value || 'No',
+    temp: document.getElementById('fTemp')?.value || null,
+    time_h: document.getElementById('fTime')?.value || null,
+    mode: document.getElementById('fMode')?.value || 'SMA',
+    feed_rate: document.getElementById('fFeed')?.value || null,
+    mi_ratio: document.getElementById('fMI')?.value || null,
+    conv: document.getElementById('fConv')?.value || null,
+    yield_pct: document.getElementById('fYield')?.value || null,
+    mn: document.getElementById('fMn')?.value || null,
+    mw: document.getElementById('fMw')?.value || null,
+    mp: document.getElementById('fMp')?.value || null,
+    mz: document.getElementById('fMz')?.value || null,
+    dndc: document.getElementById('fDndc')?.value || null,
+    mass_rec: document.getElementById('fMassRec')?.value || null,
+    target_mn: document.getElementById('fTargetMn')?.value || null,
+    appearance: document.getElementById('fApp')?.value || '',
+    notes: document.getElementById('fNotes')?.value || '',
+    reagents,
+  };
+  const r = await api('PUT', `/api/experiments/${currentExpId}`, payload);
+  if (r) { toast('Saved ✓'); loadExperiments(); }
+}
+
+// ── CREATE ────────────────────────────────────────────────────────────────
+function showNewModal() {
+  document.getElementById('newDate').value = new Date().toISOString().split('T')[0];
+  openModal('newModal');
+  setTimeout(()=>document.getElementById('newRef').focus(), 100);
+}
+
+async function createExp() {
+  const r = await api('POST', '/api/experiments', {
+    nb: document.getElementById('newNb').value || null,
+    ref: document.getElementById('newRef').value || 'EFP-?',
+    date: document.getElementById('newDate').value,
+    initiator: document.getElementById('newInit').value,
+    base:'', solvent:'', crown:'No', mode:'SMA',
+    reagents:[
+      {name: document.getElementById('newInit').value, mw:'', mmol:'', mass_mg:'', density:'', volume_ml:'', equiv:'1'},
+      {name:'', mw:'', mmol:'', mass_mg:'', density:'', volume_ml:'', equiv:''},
+      {name:'Glycidol', mw:'74.08', mmol:'', mass_mg:'', density:'2M (THF)', volume_ml:'', equiv:''},
+    ]
+  });
+  if (r) { closeModal('newModal'); await loadExperiments(); selectExp(r.id); toast('Experiment created ✓'); }
+}
+
+// ── DELETE ────────────────────────────────────────────────────────────────
+async function deleteExp(id) {
+  if (!confirm('Delete this experiment? This cannot be undone.')) return;
+  const r = await api('DELETE', `/api/experiments/${id}`);
+  if (r) {
+    currentExpId = null;
+    await loadExperiments();
+    document.getElementById('formArea').innerHTML = `<div class="empty"><div class="empty-icon">🧪</div><div style="font-family:var(--font-mono);font-size:16px;color:var(--text);margin-bottom:8px">No experiment selected</div><button class="btn btn-p" onclick="showNewModal()">+ New Experiment</button></div>`;
+    toast('Deleted');
+  }
+}
+
+// ── GPC FILES ─────────────────────────────────────────────────────────────
+async function uploadFiles(files) {
+  for (const file of files) {
+    const fd = new FormData();
+    fd.append('file', file);
+    const r = await fetch(`/api/experiments/${currentExpId}/gpc`, { method:'POST', body:fd, credentials:'include' });
+    if (r.ok) {
+      const data = await r.json();
+      toast(`Uploaded: ${file.name}`);
+      // Auto-fill parsed values
+      if (data.parsed) {
+        const p = data.parsed;
+        if (p.mn && !document.getElementById('fMn').value) { document.getElementById('fMn').value = p.mn; }
+        if (p.mw && !document.getElementById('fMw').value) { document.getElementById('fMw').value = p.mw; }
+        if (p.dndc) document.getElementById('fDndc').value = p.dndc;
+        if (p.mass_rec) document.getElementById('fMassRec').value = p.mass_rec;
+        recalc();
+      }
+      // Reload form to show file
+      const exp = await api('GET', `/api/experiments/${currentExpId}`);
+      if (exp) {
+        const fl = document.getElementById('fileList');
+        fl.innerHTML += `<div class="file-item" id="gpcf-${data.id}">
+          <div><div class="file-name">📄 ${file.name}</div>${parsedSummary(data.parsed)}</div>
+          <div style="display:flex;gap:6px">
+            <a href="/uploads/${data.filename}" target="_blank" class="btn btn-s btn-sm">View</a>
+            <button class="btn btn-d btn-sm" onclick="deleteGPC(${data.id})">×</button>
+          </div></div>`;
+      }
+    }
+  }
+}
+
+async function deleteGPC(id) {
+  const r = await api('DELETE', `/api/gpc/${id}`);
+  if (r) { document.getElementById(`gpcf-${id}`)?.remove(); toast('File removed'); }
+}
+
+// ── PDF ───────────────────────────────────────────────────────────────────
+function exportPDF() { window.print(); }
+
+// ── CHARTS ────────────────────────────────────────────────────────────────
+async function loadCharts() {
+  const data = await api('GET', '/api/stats');
+  if (!data || !data.length) { return; }
+
+  const colors = ['#4fd1c5','#f6ad55','#fc8181','#68d391','#b794f4','#76e4f7','#fbd38d'];
+
+  // Destroy existing
+  Object.values(chartInstances).forEach(c=>c.destroy());
+  chartInstances = {};
+
+  // Chart 1: Đ by experiment
+  const withD = data.filter(d=>d.dispersity);
+  if (withD.length) {
+    chartInstances.d = new Chart(document.getElementById('chartD'), {
+      type: 'bar',
+      data: {
+        labels: withD.map(d=>d.ref),
+        datasets: [{
+          label: 'Đ',
+          data: withD.map(d=>d.dispersity),
+          backgroundColor: withD.map(d => d.dispersity > 2 ? '#fc8181' : d.dispersity > 1.5 ? '#f6ad55' : '#68d391'),
+          borderRadius: 4,
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: {display:false} },
+        scales: {
+          x: { ticks: {color:'#718096',font:{family:'IBM Plex Mono',size:10}}, grid:{color:'#2a3050'} },
+          y: { ticks: {color:'#718096'}, grid:{color:'#2a3050'}, min: 1 }
+        }
+      }
+    });
+  }
+
+  // Chart 2: Mn theo vs exp
+  const withMn = data.filter(d=>d.mn && d.mi_ratio);
+  if (withMn.length) {
+    const mnTheo = withMn.map(d => Math.round(d.mi_ratio * 74.08));
+    chartInstances.mn = new Chart(document.getElementById('chartMn'), {
+      type: 'scatter',
+      data: {
+        datasets: [
+          { label: 'Experiments', data: withMn.map((d,i)=>({x:mnTheo[i], y:d.mn})), backgroundColor:'#4fd1c5', pointRadius:6 },
+          { label: 'Ideal (Mn=Mntheo)', data: [{x:0,y:0},{x:Math.max(...mnTheo)*1.2,y:Math.max(...mnTheo)*1.2}], type:'line', borderColor:'#4a5568', borderDash:[4,4], pointRadius:0, fill:false }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { tooltip: { callbacks: { label: ctx => `${withMn[ctx.dataIndex]?.ref}: Mn=${ctx.raw.y?.toLocaleString()}` } } },
+        scales: {
+          x: { title:{display:true,text:'Mn Teórico (g/mol)',color:'#718096'}, ticks:{color:'#718096'}, grid:{color:'#2a3050'} },
+          y: { title:{display:true,text:'Mn Experimental (g/mol)',color:'#718096'}, ticks:{color:'#718096'}, grid:{color:'#2a3050'} }
+        }
+      }
+    });
+  }
+
+  // Chart 3: Đ by solvent (box-like bar grouped)
+  const bySolvent = {};
+  data.filter(d=>d.dispersity&&d.solvent).forEach(d=>{
+    if (!bySolvent[d.solvent]) bySolvent[d.solvent]=[];
+    bySolvent[d.solvent].push(d.dispersity);
+  });
+  if (Object.keys(bySolvent).length) {
+    const solvents = Object.keys(bySolvent);
+    chartInstances.sol = new Chart(document.getElementById('chartSolvent'), {
+      type: 'bar',
+      data: {
+        labels: solvents,
+        datasets: [{
+          label: 'Avg Đ',
+          data: solvents.map(s => (bySolvent[s].reduce((a,b)=>a+b,0)/bySolvent[s].length).toFixed(3)),
+          backgroundColor: colors,
+          borderRadius: 4,
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend:{display:false} },
+        scales: {
+          x:{ticks:{color:'#718096',font:{family:'IBM Plex Mono',size:10}},grid:{color:'#2a3050'}},
+          y:{ticks:{color:'#718096'},grid:{color:'#2a3050'},min:1}
+        }
+      }
+    });
+  }
+
+  // Chart 4: Đ by base
+  const byBase = {};
+  data.filter(d=>d.dispersity&&d.base).forEach(d=>{
+    if (!byBase[d.base]) byBase[d.base]=[];
+    byBase[d.base].push(d.dispersity);
+  });
+  if (Object.keys(byBase).length) {
+    const bases = Object.keys(byBase);
+    chartInstances.base = new Chart(document.getElementById('chartBase'), {
+      type: 'bar',
+      data: {
+        labels: bases,
+        datasets: [{
+          label: 'Avg Đ',
+          data: bases.map(b => (byBase[b].reduce((a,c)=>a+c,0)/byBase[b].length).toFixed(3)),
+          backgroundColor: colors.slice(2),
+          borderRadius: 4,
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend:{display:false} },
+        scales: {
+          x:{ticks:{color:'#718096',font:{family:'IBM Plex Mono',size:10}},grid:{color:'#2a3050'}},
+          y:{ticks:{color:'#718096'},grid:{color:'#2a3050'},min:1}
+        }
+      }
+    });
+  }
+}
+
+// ── INVENTORY ─────────────────────────────────────────────────────────────
+async function loadInventory() {
+  const data = await api('GET', '/api/inventory');
+  if (!data) return;
+  document.getElementById('invBody').innerHTML = data.length
+    ? data.map(item=>`<tr>
+        <td style="font-weight:500">${item.name}</td>
+        <td style="font-family:var(--font-mono);font-size:12px;color:var(--muted)">${item.cas||'—'}</td>
+        <td>${item.mw||'—'}</td>
+        <td>${item.location||'—'}</td>
+        <td style="font-family:var(--font-mono)">${item.quantity||'—'}</td>
+        <td>${item.unit||'—'}</td>
+        <td>${item.supplier||'—'}</td>
+        <td style="color:var(--muted)">${item.notes||''}</td>
+        <td><button class="btn btn-d btn-sm" onclick="deleteInv(${item.id})">×</button></td>
+      </tr>`).join('')
+    : '<tr><td colspan="9" style="text-align:center;color:var(--dim);padding:30px">No reagents yet</td></tr>';
+}
+
+function showInvModal() { openModal('invModal'); }
+
+async function saveInvItem() {
+  const r = await api('POST', '/api/inventory', {
+    name: document.getElementById('invName').value,
+    cas:  document.getElementById('invCas').value,
+    mw:   document.getElementById('invMw').value || null,
+    location: document.getElementById('invLoc').value,
+    quantity: document.getElementById('invQty').value || null,
+    unit: document.getElementById('invUnit').value,
+    supplier: document.getElementById('invSupplier').value,
+    notes: document.getElementById('invNotes').value,
+  });
+  if (r) { closeModal('invModal'); loadInventory(); toast('Reagent added ✓'); }
+}
+
+async function deleteInv(id) {
+  if (!confirm('Delete this item?')) return;
+  const r = await api('DELETE', `/api/inventory/${id}`);
+  if (r) { loadInventory(); toast('Deleted'); }
+}
+
+// ── KEYBOARD ──────────────────────────────────────────────────────────────
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey||e.metaKey) && e.key==='s' && currentExpId) { e.preventDefault(); saveExp(); }
+  if ((e.ctrlKey||e.metaKey) && e.key==='n') { e.preventDefault(); showNewModal(); }
+  if (e.key==='Escape') { document.querySelectorAll('.overlay.show').forEach(o=>o.classList.remove('show')); }
+});
+
+// ── INIT ──────────────────────────────────────────────────────────────────
+(async ()=>{
+  const me = await api('GET', '/api/me');
+  if (me) { document.getElementById('headerUser').textContent = me.name||me.username; showApp(); }
+})();
+</script>
+</body>
+</html>
